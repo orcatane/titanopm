@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>TitanOPM - Create Vault</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img src="logo.PNG" alt="Background Logo" class="bg-logo" />
+  <div class="login-container">
+    <h1>Create Vault</h1>
+    <input type="password" id="newPassword" placeholder="New Master Password" />
+    <input type="password" id="confirmPassword" placeholder="Confirm Password" />
+    <button id="createVaultBtn" class="create-button">Create Vault</button>
+    <p id="passwordError" style="color: #ff4d4d; font-size: 0.9rem; height: 18px;"></p>
+  </div>
+
+  <script>
+    document.getElementById("createVaultBtn").addEventListener("click", () => {
+      const pass1 = document.getElementById("newPassword").value;
+      const pass2 = document.getElementById("confirmPassword").value;
+      const errorText = document.getElementById("passwordError");
+
+      if (!pass1 || !pass2) {
+        errorText.textContent = "Both fields are required.";
+        return;
+      }
+
+      if (pass1 !== pass2) {
+        errorText.textContent = "❌ Passwords do not match.";
+        return;
+      }
+
+      errorText.textContent = "";
+      window.electronAPI.createVault(pass1);
+    });
+  </script>
+</body>
+</html>

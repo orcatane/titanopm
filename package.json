@@ -1,0 +1,31 @@
+{
+  "name": "TitanOPM",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron-forge start",
+    "make": "electron-forge make",
+    "package-portable": "electron-packager . TitanOPM --overwrite --asar --platform=win32 --arch=x64 --icon=icon.ico --prune=true --out=portable"
+  },
+  "keywords": [],
+  "author": "TitanOPM",
+  "license": "ISC",
+  "description": "Secure offline password and wallet vault.",
+  "dependencies": {
+    "crypto-js": "^4.2.0",
+    "electron-squirrel-startup": "^1.0.1"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.8.0",
+    "@electron-forge/maker-deb": "^7.8.0",
+    "@electron-forge/maker-dmg": "^7.8.0",
+    "@electron-forge/maker-rpm": "^7.8.0",
+    "@electron-forge/maker-squirrel": "^7.8.0",
+    "@electron-forge/maker-zip": "^7.8.0",
+    "@electron-forge/plugin-auto-unpack-natives": "^7.8.0",
+    "@electron-forge/plugin-fuses": "^7.8.0",
+    "@electron/fuses": "^1.8.0",
+    "electron": "^35.2.1",
+    "electron-packager": "^17.1.2"
+  }
+}

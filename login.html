@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TitanOPM - Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <img src="logo.PNG" alt="Background Logo" class="bg-logo" />
+  <div class="login-container">
+    <h1>TitanOPM</h1>
+
+    <input type="password" id="masterPassword" placeholder="Enter Master Password" />
+    <button id="unlockBtn" class="button">Unlock Vault</button>
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const unlockBtn = document.getElementById("unlockBtn");
+    const status = document.getElementById("status");
+
+    unlockBtn.addEventListener("click", async () => {
+      const password = document.getElementById("masterPassword").value;
+
+      if (!password) {
+        status.textContent = "Please enter your master password.";
+        return;
+      }
+
+      const success = await window.electronAPI.unlockVault(password);
+      if (!success) {
+        status.textContent = "❌ Failed to unlock vault. Check your password.";
+      }
+    });
+
+    document.getElementById("masterPassword").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") unlockBtn.click();
+    });
+  </script>
+</body>
+</html>

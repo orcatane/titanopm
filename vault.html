@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TitanOPM</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <img src="logo.PNG" alt="Background Logo" class="bg-logo" />
+  <div class="vault-wrapper">
+    <h1>TitanOPM</h1>
+    <p id="vaultStatus" class="vault-loading">Loading vault...</p>
+
+    <div class="vault-flex">
+      <div id="vaultFormContainer"></div>
+      <div id="vaultRightPane">
+        <div id="vaultSearchContainer">
+          <input type="text" id="vaultSearch" placeholder="Search by label, username, or wallet address" />
+        </div>
+        <div id="vaultArea"></div>
+      </div>
+    </div>    
+  </div>
+
+  <div id="returnOverlay" class="return-overlay" style="display: none;">
+    <div class="return-message">Returning you to vault home...</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js"></script>
+
+  <script>
+    let currentVaultEncrypted = '';
+    let currentPassword = '';
+
+    window.electronAPI.onVaultData(({ vaultData, password }) => {
+      document.getElementById("vaultStatus")?.remove();
+      currentPassword = password;
+      currentVaultEncrypted = encryptInMemory(vaultData);
+      renderVaultUI();
+    });
+
+    function encryptInMemory(vaultObj) {
+      return CryptoJS.AES.encrypt(JSON.stringify(vaultObj), currentPassword).toString();
+    }
+
+    function decryptInMemory(encryptedStr) {
+      try {
+        const bytes = CryptoJS.AES.decrypt(encryptedStr, currentPassword);
+        return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+      } catch {
+        return [];
+      }
+    }
+
+    function renderVaultUI() {
+      const decryptedVault = decryptInMemory(currentVaultEncrypted);
+      const vaultFormContainer = document.getElementById('vaultFormContainer');
+      const vaultArea = document.getElementById('vaultArea');
+      vaultFormContainer.innerHTML = '';
+      vaultArea.innerHTML = '';
+
+      decryptedVault.forEach((entry, index) => {
+        const box = document.createElement('div');
+        box.className = 'vault-box';
+
+        if (entry.type === 'password') {
+          box.innerHTML = `
+            <strong>${entry.label}</strong><br />
+            Username: ${entry.username}<br />
+            Password: <span class="password-field" data-password="${entry.password}" data-visible="false">••••••••</span><br />
+          `;
+        } else {
+          box.innerHTML = `
+            <strong>${entry.label}</strong><br />
+            Wallet Address: ${entry.address}<br />
+            Seed Phrase: <span class="seed-field" data-seed="${entry.keyPhrase}" data-visible="false">••••••••</span><br />
+          `;
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.textContent = 'Edit';
+        editBtn.className = 'button vault-entry-button';
+        editBtn.onclick = () => openEditModal(entry, index);
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Delete';
+        delBtn.className = 'button vault-entry-button';
+        delBtn.onclick = () => openDeleteEntryModal(entry, index);
+
+        box.appendChild(editBtn);
+        box.appendChild(delBtn);
+        vaultArea.appendChild(box);
+      });
+
+      const form = document.createElement('div');
+      form.innerHTML = `
+        <h3 class="section-title">Add New Entry</h3>
+        <select id="entryType">
+          <option value="password">Password</option>
+          <option value="crypto">Crypto Wallet</option>
+        </select><br/>
+        <input type="text" id="entryLabel" placeholder="Account Name" /><br/>
+        <div id="passwordFields">
+          <input type="text" id="entryUsername" placeholder="Username" /><br/>
+          <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 10px;">
+            <input type="text" id="entryPassword" placeholder="Password" style="width: 180px; margin-bottom: 0;" />
+            <button id="generatePasswordBtn" class="button" style="padding: 10px 15px; margin: 0;">Generate</button>
+          </div>
+        </div>
+        <div id="cryptoFields" style="display: none;">
+          <input type="text" id="entryAddress" placeholder="Wallet Address" /><br/>
+          <input type="text" id="entrySeed" placeholder="Seed Phrase" /><br/>
+        </div>
+        <button id="saveEntry" class="button vault-action-button">Save Entry</button>
+        <div class="vault-actions">
+          <button id="editMasterKeyBtn" class="button vault-action-button">Edit Master Key</button>
+          <button id="wipeVaultBtn" class="button vault-action-button">Wipe Vault</button>
+          <button id="logoutBtn" class="button vault-action-button">Logout</button>
+        </div>
+      `;
+      vaultFormContainer.appendChild(form);
+
+      document.getElementById('entryType').addEventListener('change', (e) => {
+        const isCrypto = e.target.value === 'crypto';
+        document.getElementById('passwordFields').style.display = isCrypto ? 'none' : 'block';
+        document.getElementById('cryptoFields').style.display = isCrypto ? 'block' : 'none';
+      });
+
+
+      document.getElementById('saveEntry')?.addEventListener('click', () => {
+        const type = document.getElementById('entryType').value;
+        const label = document.getElementById('entryLabel').value.trim();
+        const vault = decryptInMemory(currentVaultEncrypted);
+
+        let newEntry = { type, label };
+
+        if (type === 'password') {
+          newEntry.username = document.getElementById('entryUsername').value.trim();
+          newEntry.password = document.getElementById('entryPassword').value.trim();
+        } else {
+          newEntry.address = document.getElementById('entryAddress').value.trim();
+          newEntry.keyPhrase = document.getElementById('entrySeed').value.trim();
+        }
+
+        console.log('💾 Saving entry:', newEntry);
+        vault.push(newEntry);
+
+        currentVaultEncrypted = encryptInMemory(vault);
+        window.electronAPI.saveVault(vault);
+
+        renderVaultUI();
+      });
+
+      setupPasswordReveal();
+      setupSeedReveal();
+      setupActionButtons();
+      setupPasswordGenerator();
+    }
+
+    function generateRandomPassword(length = 16) {
+      const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+      const numbers = '0123456789';
+      const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+      const allChars = uppercase + lowercase + numbers + symbols;
+      
+      let password = '';
+      // Ensure at least one of each type
+      password += uppercase[Math.floor(Math.random() * uppercase.length)];
+      password += lowercase[Math.floor(Math.random() * lowercase.length)];
+      password += numbers[Math.floor(Math.random() * numbers.length)];
+      password += symbols[Math.floor(Math.random() * symbols.length)];
+      
+      // Fill the rest randomly
+      for (let i = password.length; i < length; i++) {
+        password += allChars[Math.floor(Math.random() * allChars.length)];
+      }
+      
+      // Shuffle the password
+      return password.split('').sort(() => Math.random() - 0.5).join('');
+    }
+
+    function setupPasswordGenerator() {
+      document.getElementById('generatePasswordBtn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const newPassword = generateRandomPassword(16);
+        document.getElementById('entryPassword').value = newPassword;
+      });
+    }
+
+    function setupPasswordReveal() {
+      document.querySelectorAll('.password-field').forEach((field) => {
+        field.addEventListener('click', () => {
+          const isVisible = field.dataset.visible === "true";
+          field.textContent = isVisible ? '••••••••' : field.dataset.password;
+          field.dataset.visible = !isVisible;
+        });
+      });
+    }
+
+    function setupSeedReveal() {
+      document.querySelectorAll('.seed-field').forEach((field) => {
+        field.addEventListener('click', () => {
+          const isVisible = field.dataset.visible === "true";
+          field.textContent = isVisible ? '••••••••' : field.dataset.seed;
+          field.dataset.visible = !isVisible;
+        });
+      });
+    }
+
+
+    function setupActionButtons() {
+      document.getElementById('editMasterKeyBtn')?.addEventListener('click', openEditMasterKeyModal);
+      document.getElementById('wipeVaultBtn')?.addEventListener('click', openWipeVaultModal);
+      document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        currentVaultEncrypted = '';
+        document.getElementById("returnOverlay").style.display = "flex";
+        setTimeout(() => window.electronAPI.redirectToLogin(), 2000);
+      });
+    }
+
+    function openEditMasterKeyModal() {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal">
+          <h3>Edit Master Key</h3>
+          <input type="password" id="newMasterKey" placeholder="Enter New Master Password" /><br/><br/>
+          <button id="confirmMasterKeyChange" class="button">Save</button>
+          <button id="cancelMasterKeyChange" class="button" style="margin-left: 10px;">Cancel</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById('cancelMasterKeyChange').onclick = () => modal.remove();
+      document.getElementById('confirmMasterKeyChange').onclick = () => {
+        const newKey = document.getElementById('newMasterKey').value;
+        if (newKey) {
+          window.electronAPI.changeMasterKey(newKey);
+          currentPassword = newKey;
+          modal.remove();
+          showSuccessModal('✅ Master Key Updated!');
+        }
+      };
+    }
+
+    function openDeleteEntryModal(entry, index) {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>Delete Entry</h3>
+      <p>Are you sure you want to delete <strong>${entry.label}</strong>?</p>
+      <button id="confirmDelete" class="button">Delete</button>
+      <button id="cancelDelete" class="button" style="margin-left: 10px;">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById('cancelDelete').onclick = () => modal.remove();
+  document.getElementById('confirmDelete').onclick = () => {
+    const vault = decryptInMemory(currentVaultEncrypted);
+    vault.splice(index, 1);
+    currentVaultEncrypted = encryptInMemory(vault);
+    window.electronAPI.saveVault(vault);
+    renderVaultUI();
+    modal.remove();
+  };
+}
+
+function openEditModal(entry, index) {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <h3>Edit Entry</h3>
+      <input type="text" id="editLabel" value="${entry.label}" placeholder="Label" /><br/><br/>
+      ${entry.type === 'password' ? `
+        <input type="text" id="editUsername" value="${entry.username}" placeholder="Username" /><br/><br/>
+        <input type="text" id="editPassword" value="${entry.password}" placeholder="Password" /><br/><br/>
+      ` : `
+        <input type="text" id="editAddress" value="${entry.address}" placeholder="Wallet Address" /><br/><br/>
+        <input type="text" id="editSeed" value="${entry.keyPhrase}" placeholder="Seed Phrase" /><br/><br/>
+      `}
+      <button id="confirmEdit" class="button">Save</button>
+      <button id="cancelEdit" class="button" style="margin-left: 10px;">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById('cancelEdit').onclick = () => modal.remove();
+  document.getElementById('confirmEdit').onclick = () => {
+    const vault = decryptInMemory(currentVaultEncrypted);
+    vault[index].label = document.getElementById('editLabel').value.trim();
+
+    if (entry.type === 'password') {
+      vault[index].username = document.getElementById('editUsername').value.trim();
+      vault[index].password = document.getElementById('editPassword').value.trim();
+    } else {
+      vault[index].address = document.getElementById('editAddress').value.trim();
+      vault[index].keyPhrase = document.getElementById('editSeed').value.trim();
+    }
+
+    currentVaultEncrypted = encryptInMemory(vault);
+    window.electronAPI.saveVault(vault);
+    renderVaultUI();
+    modal.remove();
+  };
+}
+
+
+
+    function openWipeVaultModal() {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal">
+          <h3>Wipe Vault</h3>
+          <p>This will permanently erase all vault entries. Enter your master password to confirm:</p>
+          <input type="password" id="confirmWipePassword" placeholder="Enter Master Password" /><br/><br/>
+          <button id="confirmWipeBtn" class="button">Confirm Wipe</button>
+          <button id="cancelWipeBtn" class="button" style="margin-left: 10px;">Cancel</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById('cancelWipeBtn').onclick = () => modal.remove();
+      document.getElementById('confirmWipeBtn').onclick = async () => {
+        const input = document.getElementById('confirmWipePassword').value;
+        const isValid = await window.electronAPI.verifyMasterKey(input);
+
+        if (!isValid) {
+          alert('❌ Incorrect Master Password');
+          return;
+        }
+
+        const emptyVault = [];
+        currentVaultEncrypted = encryptInMemory(emptyVault);
+        window.electronAPI.saveVault(emptyVault);
+        modal.remove();
+        showSuccessModal('✅ Vault Wiped Successfully!');
+      };
+    }
+
+    function showSuccessModal(message) {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal">
+          <h3>${message}</h3>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      setTimeout(() => {
+        modal.remove();
+        document.getElementById("returnOverlay").style.display = "flex";
+        setTimeout(() => window.electronAPI.redirectToLogin(), 2000);
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

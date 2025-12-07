@@ -1,0 +1,272 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+html, body {
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: #0a0a0a;
+  color: #c0c0c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 400;
+}
+
+h1 {
+  text-align: center;
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  color: #d0d0d0;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 4px #b0c4de55;
+  font-weight: 600;
+}
+
+.bg-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 500px;
+  transform: translate(-50%, -50%);
+  opacity: 0.04;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 0 10px #00f6ff44);
+}
+
+.vault-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 40px 0;
+  box-sizing: border-box;
+}
+
+.vault-flex {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0;
+  width: 1100px;
+}
+
+#vaultFormContainer,
+#vaultArea {
+  flex: 1;
+  max-width: 450px;
+}
+
+#vaultFormContainer {
+  margin-left: 30px;
+  max-width: 450px;
+  height: 600px;
+}
+
+#vaultRightPane {
+  margin-left: 270px;
+  width: 500px;
+  height: 600px;
+  display: flex;
+  flex-direction: column;
+}
+
+#vaultSearchContainer {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+#vaultSearch {
+  width: 352px;
+  margin: 0;
+  margin-top: 15px;
+  box-sizing: border-box;
+  padding: 10px;
+  background-color: #111;
+  border: 1px solid #b0c4de;
+  border-radius: 6px;
+  color: #c0c0c0;
+  font-size: 1rem;
+  font-family: 'Inter', sans-serif;
+}
+
+#vaultArea {
+  flex: 1;
+  overflow-y: auto;
+  max-width: 500px;
+}
+
+#vaultArea::-webkit-scrollbar {
+  display: none;
+}
+
+.vault-box {
+  background: #101010;
+  border: 1px solid #b0c4de33;
+  padding: 15px;
+  margin-bottom: 12px;
+  width: 320px;
+  border-radius: 8px;
+  box-shadow: 0 0 10px #b0c4de22;
+}
+
+.vault-entry-button {
+  margin-top: 12px;
+}
+
+.vault-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 3px;
+  justify-content: flex-start;
+  margin-top: 240px;
+}
+
+.vault-action-button {
+  padding: 10px 20px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+input, select {
+  background-color: #111;
+  color: #c0c0c0;
+  border: 1px solid #b0c4de;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  font-size: 1rem;
+  width: 260px;
+  transition: border 0.2s ease, background-color 0.2s ease;
+  font-family: 'Inter', sans-serif;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #b0c4de;
+  background-color: #1b1b1b;
+}
+
+button, .button {
+  background-color: #0f0f0f;
+  border: 1px solid #b0c4de;
+  color: #b0c4de;
+  padding: 10px 20px;
+  margin-right: 10px;
+  font-size: 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+}
+
+button:hover, .button:hover {
+  background-color: #b0c4de;
+  color: #000;
+}
+
+.section-title {
+  margin-top: 30px;
+  color: #b0c4de;
+  font-size: 1.1rem;
+  letter-spacing: 0.3px;
+  font-weight: 600;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 255, 204, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: #0e0e0e;
+  padding: 20px;
+  border: 1px solid #b0c4de;
+  border-radius: 10px;
+  width: 300px;
+  box-shadow: 0 0 15px #b0c4de33;
+}
+
+.return-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #0a0a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.return-message {
+  color: #b0c4de;
+  font-size: 1.5rem;
+  letter-spacing: 0.5px;
+  text-align: center;
+  text-shadow: 0 0 8px #b0c4de33;
+  font-weight: 500;
+}
+
+.vault-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.2rem;
+  color: #b0c4de;
+  text-shadow: 0 0 5px #00f6ff33;
+}
+
+.password-field {
+  cursor: pointer;
+  user-select: none;
+}
+
+.seed-field {
+  cursor: pointer;
+  user-select: none;
+}
+
+
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.create-button {
+  background-color: #0f0f0f;
+  border: 1px solid #b0c4de;
+  color: #b0c4de;
+  padding: 10px;
+  font-size: 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 260px;
+  display: block;
+  margin: 0px auto;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+}
+
+.create-button:hover {
+  background-color: #b0c4de;
+  color: #000;
+}
