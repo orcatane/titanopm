@@ -83,4 +83,4 @@ ISC - See package.json for details
 
 ---
 
-**⚠️ Security Warning**: This application handles sensitive data. Always keep backups of your vault file and remember your master password. The developers are not responsible for lost data.
+**⚠️ Security Warning**: This application handles sensitive data. Always keep backups of your vault file and remember your master password. The developers are not responsible for lost data.# titanopm
